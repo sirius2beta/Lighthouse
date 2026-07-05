@@ -189,14 +189,15 @@ void MarineDatabase::handleLatestLog(const QJsonObject &logData)
                     m_sensorCache[it.key()] = it.value().toVariant();
                 }
             }
-            m_sensorCache["lon"] = 119.601701521 + counter/1000;
-            m_sensorCache["lat"] = 23.642728 + counter/1000;
-            qDebug()<<m_sensorCache.value("time_usec", 0);
+            //for testing
+            //m_sensorCache["lon"] = 119.601701521 + counter/1000;
+            //m_sensorCache["lat"] = 23.642728 + counter/1000;
+            //qDebug()<<m_sensorCache.value("time_usec", 0);
             _recordToDatabase();
         }else{
             double time_usec = sensorData.value("time_usec").toDouble(0);
             // check for boat side logging
-            qDebug()<<time_usec;
+            //qDebug()<<time_usec;
             if((time_usec - last_usec) == 0 ){
                 b_isLogging = false;
                 emit isBLoggingChanged(false);
@@ -205,9 +206,7 @@ void MarineDatabase::handleLatestLog(const QJsonObject &logData)
                 emit isBLoggingChanged(true);
             }
         }
-
     }
-
 }
 
 void MarineDatabase::_recordToDatabase()

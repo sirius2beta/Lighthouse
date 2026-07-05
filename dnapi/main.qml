@@ -15,7 +15,7 @@ Window {
     width: 1280
     height: 720
     visible: true
-    title: "LightHouse (GPlayer main)"
+    title: "LightHouse (GPlayer main 20260630)"
     property DNValue dnvalue: DNValue{}
 
     property real lon: parseFloat(DeNovoViewer.sensorManager.mav1Model.get(1).displayValue)/10000000

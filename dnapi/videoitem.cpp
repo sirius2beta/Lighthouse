@@ -56,7 +56,7 @@ VideoItem::VideoItem(QObject *parent, DNCore* core, int index, QString title, in
     QQmlEngine::setObjectOwnership(this, QQmlEngine::CppOwnership);
     connect(_core->networkManager(), &NetworkManager::cameraMsg, this, &VideoItem::onCameraMsg);
     (void) connect(&_watchdogTimer, &QTimer::timeout, this, &VideoItem::watchdogCheck);
-    _watchdogTimer.start(1000);
+    //_watchdogTimer.start(1000);
 
 
 }
@@ -132,7 +132,7 @@ void VideoItem::start()
             // 分支 2：維持原始 RTP 封包 -> 轉發給本機的其他服務 (例如 MediaMTX)
             "t. ! queue ! udpsink host=127.0.0.1 port=%2"
         ).arg(QString::number(_PCPort)).arg(QString::number(5000+portNum));
-        _watchdogTimer.stop();
+        //_watchdogTimer.stop();
         break;
     case VideoItem::VIDEO_STREAM_TYPE_RTSP:
         gstcmd = QString(
@@ -288,10 +288,8 @@ void VideoItem::handlePipelineError() {
 void VideoItem::watchdogCheck() {
 
     _worker->dispatch([this]() {
-
+        if (! _isPlaying) return;
         if (!_pipeline) return;
-
-
         // 如果超過 3 秒沒有收到新畫面 (Timeout)
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         if (_lastFrameTime == 0) {
@@ -544,6 +542,7 @@ void VideoItem::stop()
     }
     qDebug()<<"stop:"<<_videoIndex;
     emit videoStoped(this);
+    stopPipeline();
 }
 
 void VideoItem::setAIEnabled(bool enabled)
