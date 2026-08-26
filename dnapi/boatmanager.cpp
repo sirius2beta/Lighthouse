@@ -275,8 +275,11 @@ void BoatManager::onRestartService(uint8_t boatID)
     bt.append(boatID);
     bt.append(commandType);
 
+    BoatItem* boat = getBoatbyID(boatID);
+
     // message type use raw
     emit sendMsgbyID(boatID, 9, bt);
+
 }
 
 void BoatManager::onReboot(uint8_t boatID)

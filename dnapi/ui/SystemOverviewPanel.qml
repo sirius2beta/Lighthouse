@@ -201,7 +201,7 @@ Item {
                      leftPadding: 2
                      font.family: "roboto"
                      font.pixelSize: 12
-                     text:"update"
+                     text:"stop"
                      color:"white"
                 }
                 MouseArea{
@@ -212,7 +212,7 @@ Item {
                     }
                     onReleased: {
                         parent.color = "#555555"
-                        DeNovoViewer.boatManager.activeBoat.update()
+                        DeNovoViewer.boatManager.activeBoat.stopService()
                     }
                 }
             }

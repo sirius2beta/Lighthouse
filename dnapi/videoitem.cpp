@@ -57,8 +57,6 @@ VideoItem::VideoItem(QObject *parent, DNCore* core, int index, QString title, in
     connect(_core->networkManager(), &NetworkManager::cameraMsg, this, &VideoItem::onCameraMsg);
     (void) connect(&_watchdogTimer, &QTimer::timeout, this, &VideoItem::watchdogCheck);
     //_watchdogTimer.start(1000);
-
-
 }
 
 VideoItem::~VideoItem()
