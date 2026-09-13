@@ -9,6 +9,9 @@
 #include <QStringList>
 #include <QByteArray>
 
+
+class DNCore;
+
 class LogHttpClient : public QObject
 {
     Q_OBJECT
@@ -16,7 +19,7 @@ class LogHttpClient : public QObject
     Q_PROPERTY(QString baseUrl READ baseUrl WRITE setBaseUrl NOTIFY baseUrlChanged)
 
 public:
-    explicit LogHttpClient(QObject *parent = nullptr);
+    explicit LogHttpClient(QObject *parent = nullptr, DNCore *core = nullptr);
 
     QString baseUrl() const;
     void setBaseUrl(const QString &url);
@@ -30,6 +33,7 @@ public slots:
     // 注意：如果是 QML 要顯示圖片，建議直接在 QML 的 Image source 填入 URL。
     // 這個 C++ 方法主要用於如果你需要在 C++ 端做影像處理 (例如 OpenCV) 時下載用。
     void fetchImage(const QString &recordDir, const QString &filename);
+    void onConnectionChanged(int ID);
 
 signals:
     void baseUrlChanged();
@@ -46,6 +50,7 @@ signals:
 private:
     QNetworkAccessManager *m_manager;
     QString m_baseUrl;
+    DNCore* _core;
 };
 
 #endif // SEAGRASSHTTPCLIENT_H

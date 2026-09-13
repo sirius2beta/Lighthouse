@@ -15,7 +15,7 @@ DNCore::DNCore(QObject *parent, QString config)
     _controlManager = new ControlManager(this, this);
     _aquaGraph = new AquaGraph(this, this);
     _marineDatabase = MarineDatabase::instance();
-    _logHttpClient = new LogHttpClient(this);
+    _logHttpClient = new LogHttpClient(this, this);
 
     connect(_networkManager, &NetworkManager::setFormat, _videoManager, &DNVideoManager::setVideoFormat);
     connect(_networkManager, &NetworkManager::detectMsg, _videoManager, &DNVideoManager::onDetectMsg);
@@ -30,6 +30,7 @@ DNCore::DNCore(QObject *parent, QString config)
     connect(qApp, &QCoreApplication::aboutToQuit, _marineDatabase, &MarineDatabase::closeConnection);
     connect(_marineDatabase, &MarineDatabase::getLatestLog, _logHttpClient, &LogHttpClient::fetchLatestLog);
     connect(_logHttpClient, &LogHttpClient::latestLogReceived, _marineDatabase, &MarineDatabase::handleLatestLog);
+    connect(_boatManager, &BoatManager::connectionChanged, _logHttpClient, &LogHttpClient::onConnectionChanged);
     init();
 }
 

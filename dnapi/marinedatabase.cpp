@@ -318,6 +318,8 @@ QVariantList MarineDatabase::fetchTrajectoryData(int fieldIndex) {
             val = jsonObj.value("depth").toDouble();
         } else if (fieldIndex == 3) {
             val = jsonObj.value("dissolved_oxygen_concentration").toDouble();
+        }else if (fieldIndex == 4) {
+            val = jsonObj.value("seagrass_coverage_ratio").toDouble();
         }
 
         // 將這一個點包裝成 QVariantMap (QML 中會變成 JavaScript Object)

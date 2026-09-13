@@ -2,10 +2,14 @@
 #include <QNetworkRequest>
 #include <QUrl>
 #include <QJsonDocument>
+#include <dncore.h>
 
-LogHttpClient::LogHttpClient(QObject *parent)
-    : QObject(parent), m_manager(new QNetworkAccessManager(this)), m_baseUrl("http://10.10.10.65:5000")
+LogHttpClient::LogHttpClient(QObject *parent, DNCore *core)
+    : QObject(parent), m_manager(new QNetworkAccessManager(this)), m_baseUrl("http://192.168.1.13:5000")
 {
+    if(core != nullptr){
+        _core = core;
+    }
 }
 
 QString LogHttpClient::baseUrl() const
@@ -115,4 +119,11 @@ void LogHttpClient::fetchImage(const QString &recordDir, const QString &filename
         QByteArray imageData = reply->readAll();
         emit imageReceived(recordDir, filename, imageData);
     });
+}
+
+void LogHttpClient::onConnectionChanged(int ID)
+{
+    //先不管ID
+    QString boatIP = _core->boatManager()->getBoatbyID(ID)->currentIP();
+    setBaseUrl("http://"+boatIP + ":5000");
 }
