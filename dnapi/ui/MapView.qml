@@ -143,11 +143,12 @@ Item {
             anchorPoint: Qt.point(sourceItem.width/2, sourceItem.height/2)
             opacity: 0.8
             sourceItem: Image{
+                id: b_point_img
                 width:15
                 height:15
                 source: "qrc:/res/navigation.png"
                 fillMode: Image.Stretch
-                transform: Rotation{origin.x:25; origin.y:25; angle:parseInt(DeNovoViewer.sensorManager.mav1Model.get(4).displayValue)/100}
+                transform: Rotation{origin.x:b_point_img.width/2; origin.y:b_point_img.height/2; angle:parseInt(DeNovoViewer.sensorManager.mav1Model.get(4).displayValue)/100}
             }
             onCoordinateChanged: {
                 if(follow_boat){
@@ -164,11 +165,11 @@ Item {
 
             onActiveChanged: {
                 if (active) {
-                    pinchStartCentroid = _map.toCoordinate(pinchHandler.centroid.position, false)
+                    pinchStartCentroid = mmap.toCoordinate(pinchHandler.centroid.position, false)
                 }
             }
             onScaleChanged: (delta) => {
-                let newZoomLevel = Math.max(_map.zoomLevel + Math.log2(delta), 0)
+                let newZoomLevel = Math.max(nmap.zoomLevel + Math.log2(delta), 0)
                 mmap.zoomLevel = newZoomLevel
                 mmap.alignCoordinateToPoint(pinchStartCentroid, pinchHandler.centroid.position)
             }
