@@ -2,6 +2,7 @@
 import QtQuick.Window 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Controls.Material 2.15
+import QtQuick.Effects
 
 import DeNovoViewer 1.0
 import DeNovoViewer.Boat 1.0
@@ -91,6 +92,8 @@ Item {
         id: detect_model
     }
 
+    // AI偵測框
+    // ==========
     Repeater {
         id: detection_box
         model: detect_model
@@ -177,7 +180,8 @@ Item {
             }
         }
     }
-
+    // 測距雷達
+    // ==========
     Rectangle{
         id: radar
         visible: isFull
@@ -210,6 +214,93 @@ Item {
         }
     }
 
+    // 海草偵測視窗
+    // 新的海草偵測回傳使用API取得海草照片與遮罩
+    Rectangle{
+        visible: videoItem.AIType === 2
+        anchors.fill: parent
+        color: "transparent"
+        Image {
+            id: seagrassPhotoBase
+            anchors.fill: parent
+            anchors.margins: 1 // 避開邊框
+            fillMode: Image.PreserveAspectFit
+            source: ""
+        }
+        Item {
+            width: seagrassPhotoBase.paintedWidth
+            height: seagrassPhotoBase.paintedHeight
+            anchors.centerIn: seagrassPhotoBase // 對齊底圖中心
+            //visible: maskSwitch.checked
+            visible: true
+            Image {
+                id: seagrassPhotoMask
+                source: ""
+                anchors.fill: parent
+                fillMode: Image.Stretch
+                visible: false // 依然作為來源，不直接顯示
+            }
+
+            // 💡 Qt 6 使用 MultiEffect 實現染色
+            MultiEffect {
+                anchors.fill: parent
+                source: seagrassPhotoMask
+
+                // 將圖片「著色」為紅色
+                colorization: 1.0       // 啟用著色
+                colorizationColor: "#FF0000" // 設定為紅色
+
+                // 調整透明度
+                opacity: 0.5
+                maskEnabled: true
+                maskSource: seagrassPhotoMask
+
+            }
+            Text {
+                anchors.centerIn: parent
+                text: {
+                    if (seagrassPhotoBase.status === Image.Loading) return "圖片載入中..."
+                    if (seagrassPhotoBase.status === Image.Error) return "圖片載入失敗"
+                    return ""
+                }
+                color: "#888888"
+                font.pointSize: 9
+            }
+        }
+
+    }
+
+    Timer {
+            id: seagrassUpdateTimer
+            interval: 5000 // 1000毫秒 = 1秒
+            repeat: true
+            running: videoItem && videoItem.AIType === 2 // 只有在 AIType 為 2 時才啟動計時器
+
+            onTriggered: {
+                // --- 1. 設定原圖 URL ---
+                var boatIP = "100.127.136.93"
+                if (DeNovoViewer.boatManager && DeNovoViewer.boatManager.activeBoat) {
+                    if (DeNovoViewer.boatManager.activeBoat.primaryConnected) {
+                        boatIP = DeNovoViewer.boatManager.activeBoat.PIP
+                    } else {
+                        boatIP = DeNovoViewer.boatManager.activeBoat.SIP
+                    }
+                }
+
+                var apiBaseUrl = "http://" + boatIP + ":5000/api/image/";
+
+                // 加入時間戳記避免 QML Image Cache 導致圖片無法更新
+                var timestamp = new Date().getTime();
+
+                seagrassPhotoBase.source = apiBaseUrl + "latest?t=" + timestamp;
+                seagrassPhotoMask.source = apiBaseUrl + "latestmask?t=" + timestamp;
+
+                console.log("Updated Seagrass: " + seagrassPhotoBase.source)
+            }
+        }
+
+    // 目前視窗編號
+    // ==========
     Rectangle{
         id: video_display_no
         width: 200
@@ -225,7 +316,7 @@ Item {
             font.pixelSize: 80
         }
     }
-
+    // 自適應影片長寬
     Connections {
         target: videoItem
         function onVideoPlayed(){
@@ -248,7 +339,7 @@ Item {
 
         }
     }
-
+    // 偵測框顯示邏輯
     Connections {
         target: videoItem
         function onDetectionMatrixModelChanged(model){
@@ -298,7 +389,7 @@ Item {
         id: border
         anchors.fill: parent
         color: "#00000000"
-        radius: isFull?0:10
+        //radius: isFull?0:10
         border.width: isFull?0:1
         border.color: "#555555"
     }

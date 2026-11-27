@@ -169,7 +169,7 @@ Item {
                 }
             }
             onScaleChanged: (delta) => {
-                let newZoomLevel = Math.max(nmap.zoomLevel + Math.log2(delta), 0)
+                let newZoomLevel = Math.max(_map.zoomLevel + Math.log2(delta), 0)
                 mmap.zoomLevel = newZoomLevel
                 mmap.alignCoordinateToPoint(pinchStartCentroid, pinchHandler.centroid.position)
             }
