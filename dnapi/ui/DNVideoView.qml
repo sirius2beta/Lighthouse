@@ -272,7 +272,7 @@ Item {
 
     Timer {
             id: seagrassUpdateTimer
-            interval: 5000 // 1000毫秒 = 1秒
+            interval: 3000 // 1000毫秒 = 1秒
             repeat: true
             running: videoItem && videoItem.AIType === 2 // 只有在 AIType 為 2 時才啟動計時器
 
