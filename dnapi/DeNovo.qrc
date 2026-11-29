@@ -88,6 +88,12 @@
         <file alias="delete.svg">res/delete.svg</file>
         <file alias="edit_square.svg">res/edit_square.svg</file>
         <file alias="check.svg">res/check.svg</file>
+        <file alias="warning1.mp3">res/warning1.mp3</file>
+        <file alias="alarm.wav">res/alarm.wav</file>
+        <file alias="alarm2.wav">res/alarm2.wav</file>
+        <file alias="alarm3.mp3">res/alarm3.mp3</file>
+        <file alias="alarm4.wav">res/alarm4.wav</file>
+        <file alias="click79.wav">res/click79.wav</file>
     </qresource>
     <qresource prefix="/fonts">
         <file alias="Roboto-Regular.ttf">res/fonts/Roboto-Regular.ttf</file>
