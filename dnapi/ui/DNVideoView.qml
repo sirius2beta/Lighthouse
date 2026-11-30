@@ -21,6 +21,7 @@ Item {
     property int h_resolution: 1080
     property int w_resolution: 1920
     property real ratio: w_resolution/h_resolution
+    property real seagrassImgUpdateInterval: 1000
 
     PipState {
         id:         videoPipState
@@ -67,7 +68,7 @@ Item {
         Item{
             id: _flightIndicator
             anchors.fill: parent
-            visible: isFull
+            visible: isFull && videoItem.AIType !== 2
             Image {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -81,7 +82,7 @@ Item {
 
     VideoView{
         id: flight_indicator
-        visible: isFull
+        visible: isFull && videoItem.AIType !== 2
         anchors.fill: parent
         rollAngle:-parseFloat(DeNovoViewer.sensorManager.mav1Model.get(6).displayValue)*57.29
         pitch:parseFloat(DeNovoViewer.sensorManager.mav1Model.get(5).displayValue)*57.29
@@ -214,90 +215,386 @@ Item {
         }
     }
 
+
+
+
+
+
+
+
+
+
+
+
+
     // 海草偵測視窗
     // 新的海草偵測回傳使用API取得海草照片與遮罩
-    Rectangle{
-        visible: videoItem.AIType === 2
+    Rectangle {
+        id: seagrassContainer
+        visible: videoItem && videoItem.AIType === 2
         anchors.fill: parent
         color: "transparent"
-        Image {
-            id: seagrassPhotoBase
-            anchors.fill: parent
-            anchors.margins: 1 // 避開邊框
-            fillMode: Image.PreserveAspectFit
-            source: ""
-        }
-        Item {
-            width: seagrassPhotoBase.paintedWidth
-            height: seagrassPhotoBase.paintedHeight
-            anchors.centerIn: seagrassPhotoBase // 對齊底圖中心
-            //visible: maskSwitch.checked
-            visible: true
-            Image {
-                id: seagrassPhotoMask
-                source: ""
-                anchors.fill: parent
-                fillMode: Image.Stretch
-                visible: false // 依然作為來源，不直接顯示
-            }
 
-            // 💡 Qt 6 使用 MultiEffect 實現染色
-            MultiEffect {
-                anchors.fill: parent
-                source: seagrassPhotoMask
+        property int retryCount: 0
+        property int maxRetries: 3
+        property int minViewDuration: 1000 // 載入完成後至少停留 1 秒
+        property bool isActive: videoItem && videoItem.AIType === 2
 
-                // 將圖片「著色」為紅色
-                colorization: 1.0       // 啟用著色
-                colorizationColor: "#FF0000" // 設定為紅色
+        // 0 代表目前顯示 slotA、下一張載入 slotB；1 代表目前顯示 slotB、下一張載入 slotA
+        property int activeSlot: 0
+        property int loadingSlot: 1
+        property bool hasShownAnyFrame: false
+        property real latestCoverage: 0
 
-                // 調整透明度
-                opacity: 0.5
-                maskEnabled: true
-                maskSource: seagrassPhotoMask
-
-            }
-            Text {
-                anchors.centerIn: parent
-                text: {
-                    if (seagrassPhotoBase.status === Image.Loading) return "圖片載入中..."
-                    if (seagrassPhotoBase.status === Image.Error) return "圖片載入失敗"
-                    return ""
+        function getImageApiBaseUrl() {
+            var boatIP = "100.127.136.93"
+            if (DeNovoViewer.boatManager && DeNovoViewer.boatManager.activeBoat) {
+                if (DeNovoViewer.boatManager.activeBoat.primaryConnected) {
+                    boatIP = DeNovoViewer.boatManager.activeBoat.PIP
+                } else {
+                    boatIP = DeNovoViewer.boatManager.activeBoat.SIP
                 }
-                color: "#888888"
-                font.pointSize: 9
+            }
+            return "http://" + boatIP + ":5000/api/image/"
+        }
+
+        function fetchLatestCoverage() {
+            var apiBaseUrl = getImageApiBaseUrl()
+            var timestamp = new Date().getTime()
+            var url = apiBaseUrl + "latestcoverage?t=" + timestamp
+
+            var xhr = new XMLHttpRequest()
+            xhr.onreadystatechange = function() {
+                if (xhr.readyState !== XMLHttpRequest.DONE) return
+
+                if (xhr.status >= 200 && xhr.status < 300) {
+                    var rawText = xhr.responseText ? xhr.responseText.trim() : ""
+                    var parsedValue = NaN
+
+                    try {
+                        var json = JSON.parse(rawText)
+                        if (typeof json === "number") {
+                            parsedValue = json
+                        } else if (json && typeof json.coverage !== "undefined") {
+                            parsedValue = Number(json.coverage)
+                        }
+                    } catch (e) {
+                        parsedValue = parseFloat(rawText)
+                    }
+
+                    if (!isNaN(parsedValue) && isFinite(parsedValue)) {
+                        latestCoverage = parsedValue
+                        console.log("Updated coverage:", latestCoverage)
+                    } else {
+                        console.log("Invalid coverage response:", rawText)
+                    }
+                } else {
+                    console.log("Failed to fetch coverage, HTTP status:", xhr.status)
+                }
+            }
+
+            xhr.open("GET", url)
+            xhr.send()
+        }
+
+        function getLoadingSlotItem() {
+            return loadingSlot === 0 ? slotA : slotB
+        }
+
+        function stopAllTimers() {
+            seagrassUpdateTimer.stop()
+            retryTimer.stop()
+            minViewTimer.stop()
+            retryCount = 0
+        }
+
+        function promoteSlotToTop(targetSlot) {
+            activeSlot = targetSlot
+            hasShownAnyFrame = true
+
+            if (targetSlot === 0) {
+                slotA.z = 2
+                slotB.z = 1
+                slotA.visible = true
+            } else {
+                slotB.z = 2
+                slotA.z = 1
+                slotB.visible = true
+            }
+
+            // 畫面切換至新就緒圖層時同步更新覆蓋率
+            fetchLatestCoverage()
+
+            seagrassUpdateTimer.stop()
+            retryTimer.stop()
+            retryCount = 0
+            minViewTimer.restart()
+        }
+
+        function startLoadNextFrame() {
+            if (!isActive) {
+                stopAllTimers()
+                return
+            }
+
+            seagrassUpdateTimer.stop()
+            retryTimer.stop()
+            minViewTimer.stop()
+            retryCount = 0
+
+            var nextSlot = hasShownAnyFrame ? (activeSlot === 0 ? 1 : 0) : 0
+            loadingSlot = nextSlot
+
+            var target = getLoadingSlotItem()
+            target.frameReadyEmitted = false
+            target.z = hasShownAnyFrame ? 1 : 2
+            target.visible = !hasShownAnyFrame
+
+            var apiBaseUrl = getImageApiBaseUrl()
+            var timestamp = new Date().getTime()
+
+            target.loadUrls(
+                apiBaseUrl + "latest?t=" + timestamp,
+                apiBaseUrl + "latestmask?t=" + timestamp
+            )
+
+            console.log("Loading into slot " + nextSlot + ": " + target.baseSource)
+
+            if (target.isBothReady()) {
+                target.frameReadyEmitted = true
+                promoteSlotToTop(nextSlot)
+            } else {
+                seagrassUpdateTimer.restart()
             }
         }
 
-    }
+        onIsActiveChanged: {
+            if (isActive) {
+                startLoadNextFrame()
+            } else {
+                stopAllTimers()
+            }
+        }
 
-    Timer {
-            id: seagrassUpdateTimer
-            interval: 3000 // 1000毫秒 = 1秒
-            repeat: true
-            running: videoItem && videoItem.AIType === 2 // 只有在 AIType 為 2 時才啟動計時器
+        Component.onCompleted: {
+            if (isActive) {
+                startLoadNextFrame()
+            }
+        }
+
+        component SeagrassLayerSlot : Item {
+            id: slotRoot
+            property int slotIndex: 0
+            property bool frameReadyEmitted: false
+            property alias baseSource: photoBase.source
+            property alias maskSourceUrl: photoMask.source
+
+            anchors.fill: parent
+
+            function isBothReady() {
+                return photoBase.status === Image.Ready && photoMask.status === Image.Ready
+            }
+
+            function isLoading() {
+                return photoBase.status === Image.Loading || photoMask.status === Image.Loading
+            }
+
+            function hasError() {
+                return photoBase.status === Image.Error || photoMask.status === Image.Error
+            }
+
+            function loadUrls(baseUrl, maskUrl) {
+                photoBase.source = baseUrl
+                photoMask.source = maskUrl
+            }
+
+            function checkReady() {
+                if (!seagrassContainer.isActive || frameReadyEmitted) return
+                if (seagrassContainer.loadingSlot !== slotIndex) return
+
+                if (isBothReady()) {
+                    frameReadyEmitted = true
+                    seagrassContainer.promoteSlotToTop(slotIndex)
+                }
+            }
+
+            Image {
+                id: photoBase
+                anchors.fill: parent
+                anchors.margins: 1
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+                source: ""
+                onStatusChanged: slotRoot.checkReady()
+            }
+
+            Item {
+                width: photoBase.paintedWidth
+                height: photoBase.paintedHeight
+                anchors.centerIn: photoBase
+                visible: true
+
+                Image {
+                    id: photoMask
+                    source: ""
+                    anchors.fill: parent
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    visible: false
+                    onStatusChanged: slotRoot.checkReady()
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: photoMask
+                    visible: slotRoot.isBothReady()
+                    colorization: 1.0
+                    colorizationColor: "#FF0000"
+                    opacity: 0.5
+                    maskEnabled: true
+                    maskSource: photoMask
+                }
+            }
+        }
+
+        SeagrassLayerSlot {
+            id: slotA
+            slotIndex: 0
+            z: 2
+            visible: false
+        }
+
+        SeagrassLayerSlot {
+            id: slotB
+            slotIndex: 1
+            z: 1
+            visible: false
+        }
+
+        // 覆蓋率數值顯示徽章
+        Rectangle {
+            id: coverageBadge
+            z: 5
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.rightMargin: _root.isFull ? 80: 0
+            visible: seagrassContainer.hasShownAnyFrame
+            width: coverageLabel.implicitWidth + 16
+            height: coverageLabel.implicitHeight + 8
+            radius: 4
+            color: "#AA000000"
+
+            Text {
+                id: coverageLabel
+                anchors.centerIn: parent
+                text: seagrassContainer.latestCoverage.toFixed(1) + "%"
+                color: "#FFFFFF"
+                font.pointSize: _root.isFull? 32 : 24
+                font.bold: true
+            }
+        }
+
+        // 首張尚未顯示前的狀態提示
+        Text {
+            anchors.centerIn: parent
+            z: 10
+            visible: !seagrassContainer.hasShownAnyFrame
+            text: {
+                var currentLoader = seagrassContainer.getLoadingSlotItem()
+                if (currentLoader.isLoading()) return "圖片載入中..."
+                if (currentLoader.hasError()) return "圖片載入失敗"
+                return ""
+            }
+            color: "#888888"
+            font.pointSize: 9
+        }
+
+        Timer {
+            id: minViewTimer
+            interval: seagrassContainer.minViewDuration
+            repeat: false
+            running: false
 
             onTriggered: {
-                // --- 1. 設定原圖 URL ---
-                var boatIP = "100.127.136.93"
-                if (DeNovoViewer.boatManager && DeNovoViewer.boatManager.activeBoat) {
-                    if (DeNovoViewer.boatManager.activeBoat.primaryConnected) {
-                        boatIP = DeNovoViewer.boatManager.activeBoat.PIP
-                    } else {
-                        boatIP = DeNovoViewer.boatManager.activeBoat.SIP
-                    }
+                if (!seagrassContainer.isActive) {
+                    seagrassContainer.stopAllTimers()
+                    return
                 }
-
-                var apiBaseUrl = "http://" + boatIP + ":5000/api/image/";
-
-                // 加入時間戳記避免 QML Image Cache 導致圖片無法更新
-                var timestamp = new Date().getTime();
-
-                seagrassPhotoBase.source = apiBaseUrl + "latest?t=" + timestamp;
-                seagrassPhotoMask.source = apiBaseUrl + "latestmask?t=" + timestamp;
-
-                console.log("Updated Seagrass: " + seagrassPhotoBase.source)
+                seagrassContainer.startLoadNextFrame()
             }
         }
+
+        Timer {
+            id: seagrassUpdateTimer
+            interval: seagrassImgUpdateInterval
+            repeat: false
+            running: false
+
+            onTriggered: {
+                if (!seagrassContainer.isActive) {
+                    seagrassContainer.stopAllTimers()
+                    return
+                }
+
+                var loader = seagrassContainer.getLoadingSlotItem()
+                if (loader.isBothReady()) {
+                    seagrassContainer.promoteSlotToTop(seagrassContainer.loadingSlot)
+                } else if (!loader.isLoading()) {
+                    seagrassContainer.startLoadNextFrame()
+                } else {
+                    seagrassContainer.retryCount = 1
+                    console.log("Slot " + seagrassContainer.loadingSlot + " still loading, waiting 2s (attempt " + seagrassContainer.retryCount + "/" + seagrassContainer.maxRetries + ")")
+                    retryTimer.start()
+                }
+            }
+        }
+
+        Timer {
+            id: retryTimer
+            interval: 2000
+            repeat: false
+            running: false
+
+            onTriggered: {
+                if (!seagrassContainer.isActive) {
+                    seagrassContainer.stopAllTimers()
+                    return
+                }
+
+                var loader = seagrassContainer.getLoadingSlotItem()
+                if (loader.isBothReady()) {
+                    seagrassContainer.promoteSlotToTop(seagrassContainer.loadingSlot)
+                    return
+                }
+
+                if (!loader.isLoading()) {
+                    seagrassContainer.startLoadNextFrame()
+                    return
+                }
+
+                if (seagrassContainer.retryCount < seagrassContainer.maxRetries) {
+                    seagrassContainer.retryCount += 1
+                    console.log("Slot " + seagrassContainer.loadingSlot + " still loading, waiting 2s (attempt " + seagrassContainer.retryCount + "/" + seagrassContainer.maxRetries + ")")
+                    retryTimer.start()
+                } else {
+                    console.log("Slot " + seagrassContainer.loadingSlot + " load timeout after " + seagrassContainer.maxRetries + " retries, loading next.")
+                    seagrassContainer.startLoadNextFrame()
+                }
+            }
+        }
+    }
+
+
+
+
+
+
+
+
+
+
 
     // 目前視窗編號
     // ==========
