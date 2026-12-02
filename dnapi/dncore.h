@@ -13,6 +13,7 @@
 #include "aquagraph.h"
 #include "marinedatabase.h"
 #include "loghttpclient.h"
+#include "esp32/EspDeviceManager.h"
 
 class DNCore : public QObject
 {
@@ -46,6 +47,7 @@ private:
     AquaGraph* _aquaGraph;
     MarineDatabase* _marineDatabase;
     LogHttpClient* _logHttpClient;
+    EspDeviceManager* _espDeviceManager;
 };
 
 #endif // DNCORE_H

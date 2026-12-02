@@ -7,6 +7,8 @@ DNCore::DNCore(QObject *parent, QString config)
 {
 
 
+    _espDeviceManager = new EspDeviceManager(this);
+
     _configManager = new ConfigManager();
     _networkManager = new NetworkManager(this, this);
     _boatManager = new BoatManager(this, this);

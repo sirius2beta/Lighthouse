@@ -71,3 +71,4 @@ target_include_directories(${CMAKE_PROJECT_NAME}
 )
 
 add_subdirectory(LinkPackage)
+add_subdirectory(esp32)
