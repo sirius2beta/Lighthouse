@@ -30,6 +30,7 @@ public:
     void writeBytesThreadSafe(const QHostAddress &addr, const uint16_t port, const char *bytes, int length);
 signals:
     void bytesReceived(LinkInterface* link, const QByteArray &data);
+    void datagramReceived(LinkInterface* link, const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort);
     void bytesSent(LinkInterface *link, const QByteArray &data);
     void connected();
     void disconnected();

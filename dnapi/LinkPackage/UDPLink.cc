@@ -419,6 +419,7 @@ void UDPWorker::_onSocketReadyRead()
 
         // --- 核心修正：直接發送，不緩衝 ---
         emit dataReceived(datagramIn.data());
+        emit datagramReceived(datagramIn.data(), datagramIn.senderAddress(), datagramIn.senderPort());
 
         // 更新 Session Targets
         const QHostAddress senderAddress = (datagramIn.senderAddress().isLoopback() || _localAddresses.contains(datagramIn.senderAddress()))
@@ -472,6 +473,7 @@ UDPLink::UDPLink(SharedLinkConfigurationPtr &config, QObject *parent)
     (void) connect(_worker, &UDPWorker::disconnected, this, &UDPLink::_onDisconnected, Qt::QueuedConnection);
     (void) connect(_worker, &UDPWorker::errorOccurred, this, &UDPLink::_onErrorOccurred, Qt::QueuedConnection);
     (void) connect(_worker, &UDPWorker::dataReceived, this, &UDPLink::_onDataReceived, Qt::QueuedConnection);
+    (void) connect(_worker, &UDPWorker::datagramReceived, this, &UDPLink::_onDatagramReceived, Qt::QueuedConnection);
     (void) connect(_worker, &UDPWorker::dataSent, this, &UDPLink::_onDataSent, Qt::QueuedConnection);
 
     _workerThread->start();
@@ -523,6 +525,11 @@ void UDPLink::_onErrorOccurred(const QString &errorString)
 void UDPLink::_onDataReceived(const QByteArray &data)
 {
     emit bytesReceived(this, data);
+}
+
+void UDPLink::_onDatagramReceived(const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort)
+{
+    emit datagramReceived(this, data, senderAddress, senderPort);
 }
 
 void UDPLink::_onDataSent(const QByteArray &data)

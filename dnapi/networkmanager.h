@@ -40,6 +40,7 @@ protected:
 
 protected slots:
     void _mavlinkMessageReceived(LinkInterface* link, mavlink_message_t message);
+    void _datagramReceived(LinkInterface* link, const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort);
 
 private:
     void _forwardMessageToBoat(mavlink_message_t message);

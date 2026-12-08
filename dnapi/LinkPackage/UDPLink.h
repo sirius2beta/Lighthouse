@@ -122,6 +122,7 @@ signals:
     void disconnected();
     void errorOccurred(const QString &errorString);
     void dataReceived(const QByteArray &data);
+    void datagramReceived(const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort);
     void dataSent(const QByteArray &data);
 
 private slots:
@@ -168,6 +169,7 @@ private slots:
     void _onDisconnected();
     void _onErrorOccurred(const QString &errorString);
     void _onDataReceived(const QByteArray &data);
+    void _onDatagramReceived(const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort);
     void _onDataSent(const QByteArray &data);
 
 private:

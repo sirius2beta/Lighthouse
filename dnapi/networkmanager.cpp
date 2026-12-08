@@ -91,6 +91,43 @@ void NetworkManager::init()
     //qobject_cast<UDPConfiguration*>(forwardLinkConfig.get())->addHost("127.0.0.1", 14550);
 
     connect(MAVLinkProtocol::instance(), &MAVLinkProtocol::messageReceived, this, &NetworkManager::_mavlinkMessageReceived);
+
+    if (primaryLinkConfig && primaryLinkConfig->link()) {
+        connect(primaryLinkConfig->link(), &LinkInterface::datagramReceived,
+                this, &NetworkManager::_datagramReceived);
+    }
+    if (secondaryLinkConfg && secondaryLinkConfg->link()) {
+        connect(secondaryLinkConfg->link(), &LinkInterface::datagramReceived,
+                this, &NetworkManager::_datagramReceived);
+    }
+}
+
+void NetworkManager::_datagramReceived(LinkInterface* link, const QByteArray &data,
+                                       const QHostAddress &senderAddress, quint16 senderPort)
+{
+    Q_UNUSED(data)
+    Q_UNUSED(senderPort)
+
+    const auto primaryLink = LinkManager::instance()->mavlinkPrimaryUDPLink();
+    const bool isPrimary = primaryLink && link == primaryLink.get();
+    const auto secondaryLink = LinkManager::instance()->mavlinkSecondaryUDPLink();
+    const bool isSecondary = secondaryLink && link == secondaryLink.get();
+    if (!isPrimary && !isSecondary) {
+        return;
+    }
+
+    for (int i = 0; i < _core->boatManager()->size(); ++i) {
+        BoatItem* boat = _core->boatManager()->getBoatbyIndex(i);
+        if (!boat) {
+            continue;
+        }
+
+        const QHostAddress expectedAddress(isPrimary ? boat->PIP() : boat->SIP());
+        if (!expectedAddress.isNull() && expectedAddress == senderAddress) {
+            boat->receivedMsg(isPrimary);
+            return;
+        }
+    }
 }
 
 void NetworkManager::addForwardConnection(const QString &address)
@@ -370,15 +407,6 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
     bool isSecondary = (link == secondaryLink.get());
 
     if (isPrimary || isSecondary) {
-        // Any valid packet proves that this transport is alive.  Previously
-        // the link timer was refreshed only for CUSTOM_LEGACY_WRAPPER
-        // packets, which could make a healthy secondary link appear lost
-        // during a primary-link failover.
-        BoatItem* boat = _core->boatManager()->getBoatbyID(message.sysid);
-        if (boat) {
-            boat->receivedMsg(isPrimary);
-        }
-
         // 透過 sysid 讓對應的 BoatItem 知道自己在哪條 Link 收到包，藉此更新連線狀態
         if (message.msgid == MAVLINK_MSG_ID_CUSTOM_LEGACY_WRAPPER) {
             //qDebug() << "Received Wrapper from System ID:" << message.sysid;
