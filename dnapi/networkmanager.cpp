@@ -307,7 +307,6 @@ void NetworkManager::parseMsg(const bool &isPrimary, const mavlink_message_t &me
     quint8 boatID = message.sysid;
     BoatItem* boat = _core->boatManager()->getBoatbyID(boatID);
     if( boat != 0){
-        boat->receivedMsg(isPrimary);
         SharedLinkInterfacePtr sharedLink;
 
         if(boat->primaryConnected()){
@@ -371,6 +370,15 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
     bool isSecondary = (link == secondaryLink.get());
 
     if (isPrimary || isSecondary) {
+        // Any valid packet proves that this transport is alive.  Previously
+        // the link timer was refreshed only for CUSTOM_LEGACY_WRAPPER
+        // packets, which could make a healthy secondary link appear lost
+        // during a primary-link failover.
+        BoatItem* boat = _core->boatManager()->getBoatbyID(message.sysid);
+        if (boat) {
+            boat->receivedMsg(isPrimary);
+        }
+
         // 透過 sysid 讓對應的 BoatItem 知道自己在哪條 Link 收到包，藉此更新連線狀態
         if (message.msgid == MAVLINK_MSG_ID_CUSTOM_LEGACY_WRAPPER) {
             //qDebug() << "Received Wrapper from System ID:" << message.sysid;
