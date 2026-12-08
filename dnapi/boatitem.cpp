@@ -262,12 +262,16 @@ void BoatItem::_commLostCheck()
 
     if (!_primaryUdpLinkInfo.commLost &&  (_primaryUdpLinkInfo.heartbeatElapsedTimer.elapsed() > heartbeatTimeout)) {
         _primaryUdpLinkInfo.commLost = true;
+        qCDebug(BoatItemLog) << "Primary timeout, boat" << _ID
+                             << "elapsed" << _primaryUdpLinkInfo.heartbeatElapsedTimer.elapsed();
         emit connectionStatusChanged();
         linkStatusChange = true;
 
     }
     if (!_secondaryUdpLinkInfo.commLost &&  (_secondaryUdpLinkInfo.heartbeatElapsedTimer.elapsed() > heartbeatTimeout)) {
         _secondaryUdpLinkInfo.commLost = true;
+        qCDebug(BoatItemLog) << "Secondary timeout, boat" << _ID
+                             << "elapsed" << _secondaryUdpLinkInfo.heartbeatElapsedTimer.elapsed();
         emit connectionStatusChanged();
         linkStatusChange = true;
 

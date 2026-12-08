@@ -125,9 +125,17 @@ void NetworkManager::_datagramReceived(LinkInterface* link, const QByteArray &da
         const QHostAddress expectedAddress(isPrimary ? boat->PIP() : boat->SIP());
         if (!expectedAddress.isNull() && expectedAddress == senderAddress) {
             boat->receivedMsg(isPrimary);
+            qCDebug(NetworkManagerLog) << "Link heartbeat"
+                                       << (isPrimary ? "primary" : "secondary")
+                                       << "boat" << boat->ID()
+                                       << "source" << senderAddress;
             return;
         }
     }
+
+    qCWarning(NetworkManagerLog) << "Unmatched UDP source"
+                                 << (isPrimary ? "primary" : "secondary")
+                                 << senderAddress;
 }
 
 void NetworkManager::addForwardConnection(const QString &address)
@@ -407,6 +415,13 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
     bool isSecondary = (link == secondaryLink.get());
 
     if (isPrimary || isSecondary) {
+        // Keep sysid as a compatibility fallback for deployments where the
+        // sender address is translated or differs from the configured IP.
+        BoatItem* boat = _core->boatManager()->getBoatbyID(message.sysid);
+        if (boat) {
+            boat->receivedMsg(isPrimary);
+        }
+
         // 透過 sysid 讓對應的 BoatItem 知道自己在哪條 Link 收到包，藉此更新連線狀態
         if (message.msgid == MAVLINK_MSG_ID_CUSTOM_LEGACY_WRAPPER) {
             //qDebug() << "Received Wrapper from System ID:" << message.sysid;
