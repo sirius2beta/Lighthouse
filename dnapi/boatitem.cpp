@@ -289,44 +289,48 @@ void BoatItem::_commLostCheck()
 
 bool BoatItem::_updatePrimaryLink()
 {
+    const bool primaryUp = !_primaryUdpLinkInfo.commLost;
+    const bool secondaryUp = !_secondaryUdpLinkInfo.commLost;
 
-    if(_currentIP == _PIP){
-        if(!_primaryUdpLinkInfo.commLost){
-            return false;
-        }else{
-            if(!_secondaryUdpLinkInfo.commLost){ // secondary up!!
-                _currentIP = _SIP;
-                qCDebug(BoatItemLog,"secondary link up");
-                return true;
-            }else{
-                return false;
-            }
+    if (primaryUp && secondaryUp) {
+        _fallbackPrimaryActive = false;
+        if (_currentIP != _PIP) {
+            _currentIP = _PIP;
+            qCDebug(BoatItemLog, "primary link up");
+            return true;
         }
         return false;
-    }else{
-        if(!_secondaryUdpLinkInfo.commLost){
-            if(!_primaryUdpLinkInfo.commLost){ //primary up !!
-                _currentIP = _PIP;
-                qCDebug(BoatItemLog,"primary link up");
-                return true;
-            }else{
-                return false;
-            }
-        }else{
-            if(!_primaryUdpLinkInfo.commLost){
-                _currentIP = _PIP;
-                qCDebug(BoatItemLog,"primary link up");
-                return true;
-            }else{
-                //need backup
-                _currentIP = _PIP;
-                qCDebug(BoatItemLog,"primary link up");
-                return true;
-
-            }
-
-        }
     }
+
+    if (primaryUp) {
+        _fallbackPrimaryActive = false;
+        if (_currentIP != _PIP) {
+            _currentIP = _PIP;
+            qCDebug(BoatItemLog, "primary link up");
+            return true;
+        }
+        return false;
+    }
+
+    if (secondaryUp) {
+        _fallbackPrimaryActive = false;
+        if (_currentIP != _SIP) {
+            _currentIP = _SIP;
+            qCDebug(BoatItemLog, "secondary link up");
+            return true;
+        }
+        return false;
+    }
+
+    // Preserve the primary fallback core logic, but expose it as a distinct
+    // state so the route logger can record PRIMARY -> FALLBACK_PRIMARY.
+    _currentIP = _PIP;
+    if (!_fallbackPrimaryActive) {
+        _fallbackPrimaryActive = true;
+        qCDebug(BoatItemLog, "fallback primary active");
+        return true;
+    }
+    return false;
 }
 
 void BoatItem::receivedMsg(bool isPrimary)

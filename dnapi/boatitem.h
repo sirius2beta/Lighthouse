@@ -83,7 +83,7 @@ private:
 
     static constexpr int _heartbeatTimeoutMSecs = 1000; ///< Check for comm lost once a second
     static constexpr int _commLostCheckTimeoutMSecs = 1000; ///< Check for comm lost once a second
-    static constexpr int _heartbeatMaxElpasedMSecs = 3500;  ///< No heartbeat for longer than this indicates comm loss
+    static constexpr int _heartbeatMaxElpasedMSecs = 5000;  ///< No heartbeat for longer than this indicates comm loss
 
     DNCore* _core;
     QString _name = QString("null");
@@ -109,6 +109,7 @@ private:
     LinkInfo_t _secondaryUdpLinkInfo;
 
     QTimer *_commLostCheckTimer = nullptr;
+    bool _fallbackPrimaryActive = false;
     bool _updatePrimaryLink();
 
 

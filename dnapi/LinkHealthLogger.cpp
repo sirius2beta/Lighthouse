@@ -158,8 +158,9 @@ void LinkHealthLogger::checkTimeouts()
     auto check = [&](LinkState &state, const QString &channel) {
         if (state.lastHeartbeatMs < 0) return;
         const qint64 age = now - state.lastHeartbeatMs;
-        if (age >= HeartbeatTimeoutMs && !state.timeoutReported) {
+        if (age > HeartbeatTimeoutMs && !state.timeoutReported) {
             state.timeoutReported = true;
+            state.rttMs = -1;
             writeRow(QStringLiteral("HB_TIMEOUT"),
                      QStringLiteral("ch=%1;threshold_ms=%2").arg(channel).arg(HeartbeatTimeoutMs), true);
         }
@@ -173,15 +174,19 @@ void LinkHealthLogger::writeRow(const QString &eventType, const QString &detail,
     if (!_stream) return;
     const qint64 now = _mono.elapsed();
     const double rxKbps = _activeRxBytes * 8.0 / 1000.0;
+    const qint64 priAge = ageMs(_primary);
+    const qint64 secAge = ageMs(_secondary);
+    const qint64 priRtt = priAge > HeartbeatTimeoutMs ? -1 : _primary.rttMs;
+    const qint64 secRtt = secAge > HeartbeatTimeoutMs ? -1 : _secondary.rttMs;
     (*_stream) << now << ','
                << csv(QDateTime::currentDateTimeUtc().toString(Qt::ISODateWithMs)) << ','
                << csv(eventType) << ','
                << csv(activeChannel()) << ','
-               << ageMs(_primary) << ',' << ageMs(_secondary) << ','
+               << priAge << ',' << secAge << ','
                << QString::number(lossPercent(_primary), 'f', 2) << ','
                << QString::number(lossPercent(_secondary), 'f', 2) << ','
                << QString::number(rxKbps, 'f', 3) << ','
-               << _primary.rttMs << ',' << _secondary.rttMs << ','
+               << priRtt << ',' << secRtt << ','
                << csv(detail) << '\n';
     if (flush) _stream->flush();
 }
