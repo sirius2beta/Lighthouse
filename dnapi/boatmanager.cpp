@@ -375,6 +375,7 @@ void BoatManager::_sendGCSHeartbeat()
 
             QString pIP = boat->PIP();
             if (!pIP.isEmpty()) {
+                emit gcsHeartbeatSent(true);
                 emit sendMsg(QHostAddress(pIP), primaryLink.get(), message);
             }
         }
@@ -390,6 +391,7 @@ void BoatManager::_sendGCSHeartbeat()
 
             QString sIP = boat->SIP();
             if (!sIP.isEmpty()) {
+                emit gcsHeartbeatSent(false);
                 emit sendMsg(QHostAddress(sIP), secondaryLink.get(), message);
             }
         }

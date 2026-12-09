@@ -10,6 +10,7 @@
 
 
 class DNCore;
+class LinkHealthLogger;
 
 class NetworkManager : public QObject
 {
@@ -41,12 +42,16 @@ protected:
 protected slots:
     void _mavlinkMessageReceived(LinkInterface* link, mavlink_message_t message);
     void _datagramReceived(LinkInterface* link, const QByteArray &data, const QHostAddress &senderAddress, quint16 senderPort);
+    void _gcsHeartbeatSent(bool primary);
+    void _routeChanged(int boatId);
 
 private:
     void _forwardMessageToBoat(mavlink_message_t message);
     void _updateSettings();
     DNCore* _core;
     QStringList _forwardConnections;
+    LinkHealthLogger* _healthLogger = nullptr;
+    QString _lastActiveChannel = QStringLiteral("PRIMARY");
     static QString settingsRoot() { return QStringLiteral("NetworkConfigurations"); }
 };
 

@@ -4,6 +4,8 @@
 #include "configmanager.h"
 #include "MAVLinkProtocol.h"
 #include "UDPLink.h"
+#include "LinkHealthLogger.h"
+#include <QElapsedTimer>
 #include <QNetworkDatagram>
 
 
@@ -30,6 +32,7 @@ NetworkManager::NetworkManager(QObject *parent, DNCore *core)
     : QObject{parent}
 {
     _core = core;
+    _healthLogger = new LinkHealthLogger(this);
 
 }
 
@@ -91,6 +94,8 @@ void NetworkManager::init()
     //qobject_cast<UDPConfiguration*>(forwardLinkConfig.get())->addHost("127.0.0.1", 14550);
 
     connect(MAVLinkProtocol::instance(), &MAVLinkProtocol::messageReceived, this, &NetworkManager::_mavlinkMessageReceived);
+    connect(_core->boatManager(), &BoatManager::connectionChanged, this, &NetworkManager::_routeChanged);
+    connect(_core->boatManager(), &BoatManager::gcsHeartbeatSent, this, &NetworkManager::_gcsHeartbeatSent);
 
     if (primaryLinkConfig && primaryLinkConfig->link()) {
         connect(primaryLinkConfig->link(), &LinkInterface::datagramReceived,
@@ -100,6 +105,36 @@ void NetworkManager::init()
         connect(secondaryLinkConfg->link(), &LinkInterface::datagramReceived,
                 this, &NetworkManager::_datagramReceived);
     }
+}
+
+void NetworkManager::_gcsHeartbeatSent(bool primary)
+{
+    if (_healthLogger) {
+        _healthLogger->recordHeartbeatSent(primary);
+    }
+}
+
+void NetworkManager::_routeChanged(int boatId)
+{
+    BoatItem* boat = _core->boatManager()->getBoatbyID(boatId);
+    if (!boat || !_healthLogger) {
+        return;
+    }
+
+    QElapsedTimer switchTimer;
+    switchTimer.start();
+    QString nextChannel;
+    if (!boat->primaryConnected() && !boat->secondaryConnected() && boat->currentIP() == boat->PIP()) {
+        nextChannel = QStringLiteral("FALLBACK_PRIMARY");
+    } else if (boat->currentIP() == boat->SIP()) {
+        nextChannel = QStringLiteral("SECONDARY");
+    } else {
+        nextChannel = QStringLiteral("PRIMARY");
+    }
+
+    _healthLogger->routeSwitch(_lastActiveChannel, nextChannel,
+                               switchTimer.nsecsElapsed() / 1000);
+    _lastActiveChannel = nextChannel;
 }
 
 void NetworkManager::_datagramReceived(LinkInterface* link, const QByteArray &data,
@@ -420,6 +455,16 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
         BoatItem* boat = _core->boatManager()->getBoatbyID(message.sysid);
         if (boat) {
             boat->receivedMsg(isPrimary);
+        }
+
+        uint8_t buffer[MAVLINK_MAX_PACKET_LEN]{};
+        const qint64 packetBytes = mavlink_msg_to_send_buffer(buffer, &message);
+        const bool active = boat &&
+            ((_lastActiveChannel == QStringLiteral("PRIMARY") && isPrimary) ||
+             (_lastActiveChannel == QStringLiteral("SECONDARY") && isSecondary) ||
+             (_lastActiveChannel == QStringLiteral("FALLBACK_PRIMARY") && isPrimary));
+        if (_healthLogger) {
+            _healthLogger->recordRx(isPrimary, message, packetBytes, active);
         }
 
         // 透過 sysid 讓對應的 BoatItem 知道自己在哪條 Link 收到包，藉此更新連線狀態

@@ -34,6 +34,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     dnvideomanager.h
     networkmanager.cpp
     networkmanager.h
+    LinkHealthLogger.cpp
+    LinkHealthLogger.h
     sensorgroup.cpp
     sensorgroup.h
     sensoritem.cpp

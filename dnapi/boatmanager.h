@@ -47,6 +47,7 @@ signals:
     void sendMsgbyID(uint8_t boatID, char topic, QByteArray command);
     void IPChanged(uint8_t boatID);
     void sendMsg(QHostAddress addr, LinkInterface* link, mavlink_message_t message);
+    void gcsHeartbeatSent(bool primary);
 
 public slots:
     void onBoatNameChange(int ID, QString newname);
