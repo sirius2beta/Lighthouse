@@ -293,8 +293,9 @@ bool BoatItem::_updatePrimaryLink()
     const bool secondaryUp = !_secondaryUdpLinkInfo.commLost;
 
     if (primaryUp && secondaryUp) {
+        const bool leavingFallback = _fallbackPrimaryActive;
         _fallbackPrimaryActive = false;
-        if (_currentIP != _PIP) {
+        if (_currentIP != _PIP || leavingFallback) {
             _currentIP = _PIP;
             qCDebug(BoatItemLog, "primary link up");
             return true;
@@ -303,8 +304,9 @@ bool BoatItem::_updatePrimaryLink()
     }
 
     if (primaryUp) {
+        const bool leavingFallback = _fallbackPrimaryActive;
         _fallbackPrimaryActive = false;
-        if (_currentIP != _PIP) {
+        if (_currentIP != _PIP || leavingFallback) {
             _currentIP = _PIP;
             qCDebug(BoatItemLog, "primary link up");
             return true;
