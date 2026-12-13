@@ -50,33 +50,25 @@ Item {
         id: alarmSound1
         source: "qrc:/res/warning1.mp3"
         loops: MediaPlayer.Infinite
-        audioOutput: AudioOutput {
-            muted: !Constants.voltAlarm
-        }
+        audioOutput: AudioOutput { muted: !Constants.voltAlarm }
     }
     MediaPlayer {
         id: alarmSound2
         source: "qrc:/res/alarm2.wav"
         loops: MediaPlayer.Infinite
-        audioOutput: AudioOutput {
-            muted: !Constants.depthAlarm
-        }
+        audioOutput: AudioOutput { muted: !Constants.depthAlarm }
     }
     MediaPlayer {
         id: alarmSound3
         source: "qrc:/res/alarm4.wav"
         loops: MediaPlayer.Infinite
-        audioOutput: AudioOutput {
-            muted: !Constants.cabinTAlarm
-        }
+        audioOutput: AudioOutput { muted: !Constants.cabinTAlarm }
     }
     MediaPlayer {
         id: alarmSound4
         source: "qrc:/res/alarm4.wav"
         loops: MediaPlayer.Infinite
-        audioOutput: AudioOutput {
-            muted: !Constants.rssiAlarm
-        }
+        audioOutput: AudioOutput { muted: !Constants.rssiAlarm }
     }
 
     Rectangle{
@@ -268,7 +260,8 @@ Item {
                                 onTextChanged: {
                                     if(boat_rssi<Constants.rssiLL || ground_rssi < Constants.rssiLL || ground_rssi == 0 || boat_rssi == 0 ){
                                         rssi_block.color = "#55990000"
-                                        alarmSound4.play()
+                                        if (Constants.rssiAlarm) alarmSound4.play()
+                                        else alarmSound4.stop()
                                     }else{
                                         rssi_block.color = "00ffffff"
                                         alarmSound4.stop()
@@ -450,7 +443,7 @@ Item {
                         wrapMode: Text.WordWrap
                         anchors.horizontalCenter: parent.horizontalCenter
                         onTextChanged: {
-                            if(temp>Constants.cabinTU ){
+                            if(Constants.cabinTAlarm && temp>Constants.cabinTU ){
                                 alarmSound3.play()
                             }else{
                                 alarmSound3.stop()
@@ -540,7 +533,7 @@ Item {
                         font.bold: false
                         anchors.horizontalCenter: parent.horizontalCenter
                         onTextChanged: {
-                            if(volt<Constants.voltLL ){
+                            if(Constants.voltAlarm && volt<Constants.voltLL ){
                                 alarmSound1.play()
                             }else{
                                 alarmSound1.stop()
@@ -640,7 +633,7 @@ Item {
                         wrapMode: Text.WordWrap
                         anchors.horizontalCenter: parent.horizontalCenter
                         onTextChanged: {
-                            if(depth<Constants.depthLL ){
+                            if(Constants.depthAlarm && depth<Constants.depthLL ){
                                 alarmSound2.play()
                             }else{
                                 alarmSound2.stop()

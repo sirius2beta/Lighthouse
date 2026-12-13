@@ -7,6 +7,8 @@
 #include "LinkHealthLogger.h"
 #include <QElapsedTimer>
 #include <QNetworkDatagram>
+#include <QSettings>
+#include <cstring>
 
 
 Q_LOGGING_CATEGORY(NetworkManagerLog, "Lighthouse.dnapi.networkmanager")
@@ -33,7 +35,21 @@ NetworkManager::NetworkManager(QObject *parent, DNCore *core)
 {
     _core = core;
     _healthLogger = new LinkHealthLogger(this);
+    QSettings settings;
+    _networkDebugEnabled = settings.value(QStringLiteral("NetworkConfigurations/networkDebugEnabled"), false).toBool();
 
+}
+
+void NetworkManager::setNetworkDebugEnabled(bool enabled)
+{
+    if (_networkDebugEnabled == enabled) {
+        return;
+    }
+
+    _networkDebugEnabled = enabled;
+    QSettings settings;
+    settings.setValue(QStringLiteral("NetworkConfigurations/networkDebugEnabled"), enabled);
+    emit networkDebugEnabledChanged();
 }
 
 void NetworkManager::init()
@@ -160,10 +176,12 @@ void NetworkManager::_datagramReceived(LinkInterface* link, const QByteArray &da
         const QHostAddress expectedAddress(isPrimary ? boat->PIP() : boat->SIP());
         if (!expectedAddress.isNull() && expectedAddress == senderAddress) {
             boat->receivedMsg(isPrimary);
-            qCDebug(NetworkManagerLog) << "Link heartbeat"
-                                       << (isPrimary ? "primary" : "secondary")
-                                       << "boat" << boat->ID()
-                                       << "source" << senderAddress;
+            if (_networkDebugEnabled) {
+                qCDebug(NetworkManagerLog) << "Link heartbeat"
+                                           << (isPrimary ? "primary" : "secondary")
+                                           << "boat" << boat->ID()
+                                           << "source" << senderAddress;
+            }
             return;
         }
     }
@@ -438,6 +456,15 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
 
     // 1. 處理 GCS -> Boat (指令下行)
     if (forwardLink && link == forwardLink.get()) {
+        if (_networkDebugEnabled &&
+            (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST ||
+             message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ)) {
+            qCInfo(NetworkManagerLog) << "PARAM request received from GCS"
+                                      << "type" << (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST
+                                                       ? "PARAM_REQUEST_LIST" : "PARAM_REQUEST_READ")
+                                      << "src" << message.sysid << message.compid
+                                      << "target" << static_cast<int>(getTargetSystemId(&message));
+        }
         _forwardMessageToBoat(message);
         return;
     }
@@ -450,6 +477,19 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
     bool isSecondary = (link == secondaryLink.get());
 
     if (isPrimary || isSecondary) {
+        if (_networkDebugEnabled &&
+            message.msgid == MAVLINK_MSG_ID_PARAM_VALUE) {
+            mavlink_param_value_t paramValue{};
+            mavlink_msg_param_value_decode(&message, &paramValue);
+            char paramId[sizeof(paramValue.param_id) + 1]{};
+            memcpy(paramId, paramValue.param_id, sizeof(paramValue.param_id));
+            qCInfo(NetworkManagerLog) << "PARAM_VALUE received from boat"
+                                      << "link" << (isPrimary ? "primary" : "secondary")
+                                      << "src" << message.sysid << message.compid
+                                      << "id" << paramId
+                                      << "index/count" << paramValue.param_index << "/" << paramValue.param_count
+                                      << "value" << paramValue.param_value;
+        }
         // Keep sysid as a compatibility fallback for deployments where the
         // sender address is translated or differs from the configured IP.
         BoatItem* boat = _core->boatManager()->getBoatbyID(message.sysid);
@@ -473,11 +513,20 @@ void NetworkManager::_mavlinkMessageReceived(LinkInterface* link, mavlink_messag
             parseMsg(isPrimary, message);
         }else{
             if (!forwardLink) {
-                qCDebug(NetworkManagerLog) << "Forward link unavailable";
+                if (message.msgid == MAVLINK_MSG_ID_PARAM_VALUE &&
+                    _networkDebugEnabled) {
+                    qCWarning(NetworkManagerLog) << "PARAM_VALUE received but forwarding link is unavailable";
+                } else {
+                    qCDebug(NetworkManagerLog) << "Forward link unavailable";
+                }
             } else {
                 // 注意：這裡應填入 GCS 的實際 IP，或確保 sendMsg 內部會處理 Link 的目標地址
                 // 如果 forwardLink 是對應到 127.0.0.1，這裡建議明確指定
                 sendMsg(QHostAddress::AnyIPv4, forwardLink.get(), message);
+                if (message.msgid == MAVLINK_MSG_ID_PARAM_VALUE &&
+                    _networkDebugEnabled) {
+                    qCInfo(NetworkManagerLog) << "PARAM_VALUE forwarded to GCS clients";
+                }
             }
         }
     }
@@ -512,6 +561,16 @@ void NetworkManager::_forwardMessageToBoat(mavlink_message_t message)
         }
     }
 
+    if (_networkDebugEnabled &&
+        (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST ||
+         message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ)) {
+        qCInfo(NetworkManagerLog) << "PARAM request routing"
+                                  << "type" << (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST
+                                                   ? "PARAM_REQUEST_LIST" : "PARAM_REQUEST_READ")
+                                  << "target" << static_cast<int>(getTargetSystemId(&message))
+                                  << "candidate boats" << targetBoats.size();
+    }
+
 
     // 統一發送處理
     for (BoatItem* boat : targetBoats) {
@@ -534,8 +593,18 @@ void NetworkManager::_forwardMessageToBoat(mavlink_message_t message)
 
         QString ip = boat->currentIP();
         if (!ip.isEmpty()) {
-
+            if (_networkDebugEnabled &&
+                (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST ||
+                 message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ)) {
+                qCInfo(NetworkManagerLog) << "PARAM request forwarded to boat"
+                                          << boat->ID() << "ip" << ip
+                                          << "link" << (boat->primaryConnected() ? "primary" : "secondary");
+            }
             sendMsg(QHostAddress(ip), sharedLink.get(), message);
+        } else if (_networkDebugEnabled &&
+                   (message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_LIST ||
+                    message.msgid == MAVLINK_MSG_ID_PARAM_REQUEST_READ)) {
+            qCWarning(NetworkManagerLog) << "PARAM request not sent: boat IP is empty" << boat->ID();
         }
     }
 }

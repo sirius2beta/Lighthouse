@@ -15,11 +15,14 @@ class LinkHealthLogger;
 class NetworkManager : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool networkDebugEnabled READ networkDebugEnabled WRITE setNetworkDebugEnabled NOTIFY networkDebugEnabledChanged)
     Q_PROPERTY(QStringList forwardConnections READ forwardConnections NOTIFY forwardConnectionsChanged)
 public:
     explicit NetworkManager(QObject *parent = nullptr, DNCore* core = nullptr);
     void init();
     QStringList forwardConnections() const { return _forwardConnections; }
+    bool networkDebugEnabled() const { return _networkDebugEnabled; }
+    Q_INVOKABLE void setNetworkDebugEnabled(bool enabled);
     Q_INVOKABLE void addForwardConnection(const QString &address);
     Q_INVOKABLE void removeForwardConnection(const QString &address);
     Q_INVOKABLE void editForwardConnection(int index, const QString &address);
@@ -32,6 +35,7 @@ signals:
     void cameraMsg(uint8_t boatID, QByteArray data);
     void deviceStatusMsg(uint8_t boatID, QByteArray data);
     void forwardConnectionsChanged();
+    void networkDebugEnabledChanged();
 public slots:
     void sendMsg(QHostAddress addr, LinkInterface* link, mavlink_message_t message);
     void sendMsgbyID(uint8_t boatID, uint8_t topic, QByteArray command = "");
@@ -52,6 +56,7 @@ private:
     QStringList _forwardConnections;
     LinkHealthLogger* _healthLogger = nullptr;
     QString _lastActiveChannel = QStringLiteral("PRIMARY");
+    bool _networkDebugEnabled = false;
     static QString settingsRoot() { return QStringLiteral("NetworkConfigurations"); }
 };
 
