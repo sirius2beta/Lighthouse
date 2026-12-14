@@ -11,7 +11,7 @@ EspDeviceManager::EspDeviceManager(QObject *parent)
     connect(m_scanTimer, &QTimer::timeout, this, &EspDeviceManager::scanAndConnect);
 
     registerDevice("14:C1:9F:32:26:E0", EspDeviceManager::DeviceRole::Winch);
-    registerDevice("7C9EBD48C3D4", EspDeviceManager::DeviceRole::Power);
+    registerDevice("B8:1F:3F:C5:82:A0", EspDeviceManager::DeviceRole::MavControl);
     registerDevice("7C9EBD48E5F6", EspDeviceManager::DeviceRole::Sensor);
 
     // 步驟 3：監聽連線狀態與接收資料

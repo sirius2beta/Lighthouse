@@ -57,6 +57,13 @@ public:
     Q_INVOKABLE void reboot();
     Q_INVOKABLE void stopService();
     Q_INVOKABLE void update();
+    Q_INVOKABLE void arm();
+    Q_INVOKABLE void disarm();
+    Q_INVOKABLE void manualMode();
+    Q_INVOKABLE void loiterMode();
+    Q_INVOKABLE void holdMode();
+    Q_INVOKABLE void autoMode();
+    Q_INVOKABLE void rtlMode();
     QList<Peripheral> peripherals;
     QList<Device> devices;
     void receivedMsg(bool isPrimary);

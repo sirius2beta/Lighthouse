@@ -45,6 +45,8 @@
         <file alias="DeNovoViewer/Control/qmldir">ui/DeNovoViewer/Control/qmldir</file>
         <file alias="DeNovoViewer/Control/DNSquareButton.qml">ui/DNSquareButton.qml</file>
         <file alias="DeNovoViewer/Control/DNIconButton.qml">ui/DNIconButton.qml</file>
+        <file alias="DeNovoViewer/ControlMenu/qmldir">ui/DeNovoViewer/ControlMenu/qmldir</file>
+        <file alias="DeNovoViewer/ControlMenu/MavControl.qml">ui/MavControl.qml</file>
     </qresource>
     <qresource prefix="/res">
         <file alias="boatManager.png">res/boatManager.png</file>

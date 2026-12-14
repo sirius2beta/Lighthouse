@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtMultimedia
 import DeNovoViewer.Display 1.0
+import DeNovoViewer.ControlMenu
 
 
 
@@ -62,7 +63,7 @@ Item {
                         text: "Pump"
                         onClicked: {
                             playSound.play()
-                            loader.source = "PumpControl.qml"
+                            loader.source = "qrc:/qml/DeNovoViewer/ControlMenu/MavControl.qml"
                         }
 
                     }

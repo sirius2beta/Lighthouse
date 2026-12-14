@@ -8,6 +8,8 @@ DNCore::DNCore(QObject *parent, QString config)
 
 
     _espDeviceManager = new EspDeviceManager(this);
+    // 如果要確認新的esp設備
+    //_espDeviceManager->dumpAllSerialPorts();
 
     _configManager = new ConfigManager();
     _networkManager = new NetworkManager(this, this);

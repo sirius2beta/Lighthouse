@@ -321,6 +321,43 @@ void NetworkManager::sendMsg(QHostAddress addr, LinkInterface* link, mavlink_mes
     link->writeBytesThreadSafe(addr, 0, (const char*)buffer, len);
 }
 
+void NetworkManager::sendVehicleCommand(uint8_t boatID, uint16_t command,
+                                        float param1, float param2, float param3, float param4,
+                                        float param5, float param6, float param7)
+{
+    BoatItem* boat = _core->boatManager()->getBoatbyID(boatID);
+    if (!boat) {
+        qCWarning(NetworkManagerLog) << "Cannot send vehicle command: unknown boat" << boatID;
+        return;
+    }
+
+    SharedLinkInterfacePtr link;
+    if (boat->primaryConnected()) {
+        link = LinkManager::instance()->mavlinkPrimaryUDPLink();
+    } else if (boat->secondaryConnected()) {
+        link = LinkManager::instance()->mavlinkSecondaryUDPLink();
+    }
+
+    const QString ip = boat->currentIP();
+    if (!link || ip.isEmpty()) {
+        qCWarning(NetworkManagerLog) << "Cannot send vehicle command: no active route for boat"
+                                     << boatID << "ip" << ip;
+        return;
+    }
+
+    mavlink_message_t message{};
+    mavlink_msg_command_long_pack_chan(
+        1, 2, link->mavlinkChannel(), &message,
+        boatID, 1, command, 0,
+        param1, param2, param3, param4, param5, param6, param7);
+    sendMsg(QHostAddress(ip), link.get(), message);
+
+    if (_networkDebugEnabled) {
+        qCInfo(NetworkManagerLog) << "Vehicle command sent" << command
+                                  << "boat" << boatID << "ip" << ip;
+    }
+}
+
 void NetworkManager::sendMsgbyID(uint8_t boatID, uint8_t topic, QByteArray command)
 {
     BoatItem* boat = _core->boatManager()->getBoatbyID(boatID);

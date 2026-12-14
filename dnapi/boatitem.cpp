@@ -1,5 +1,6 @@
 ﻿#include "boatitem.h"
 #include "dncore.h"
+#include "LinkPackage/MAVLinkLib.h"
 
 Q_LOGGING_CATEGORY(BoatItemLog, "hypex.comms.bridge")
 
@@ -232,6 +233,46 @@ void BoatItem::stopService()
 void BoatItem::update()
 {
     emit updateSignal(_ID);
+}
+
+void BoatItem::arm()
+{
+    _core->networkManager()->sendVehicleCommand(_ID, MAV_CMD_COMPONENT_ARM_DISARM, 1.0f);
+}
+
+void BoatItem::disarm()
+{
+    _core->networkManager()->sendVehicleCommand(_ID, MAV_CMD_COMPONENT_ARM_DISARM, 0.0f);
+}
+
+void BoatItem::manualMode()
+{
+    _core->networkManager()->sendVehicleCommand(
+        _ID, MAV_CMD_DO_SET_MODE, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, ROVER_MODE_MANUAL);
+}
+
+void BoatItem::loiterMode()
+{
+    _core->networkManager()->sendVehicleCommand(
+        _ID, MAV_CMD_DO_SET_MODE, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, ROVER_MODE_LOITER);
+}
+
+void BoatItem::holdMode()
+{
+    _core->networkManager()->sendVehicleCommand(
+        _ID, MAV_CMD_DO_SET_MODE, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, ROVER_MODE_HOLD);
+}
+
+void BoatItem::autoMode()
+{
+    _core->networkManager()->sendVehicleCommand(
+        _ID, MAV_CMD_DO_SET_MODE, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, ROVER_MODE_AUTO);
+}
+
+void BoatItem::rtlMode()
+{
+    _core->networkManager()->sendVehicleCommand(
+        _ID, MAV_CMD_DO_SET_MODE, MAV_MODE_FLAG_CUSTOM_MODE_ENABLED, ROVER_MODE_RTL);
 }
 
 

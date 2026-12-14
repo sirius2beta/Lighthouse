@@ -15,7 +15,7 @@ public:
     // 定義三台 ESP32-S3 對應的功能角色
     enum class DeviceRole {
         Winch,      // 絞盤控制
-        Power,      // 電源監控
+        MavControl,      // mavlink控制
         Sensor      // 感測器模組
     };
     Q_ENUM(DeviceRole)
