@@ -17,6 +17,7 @@ DNCore::DNCore(QObject *parent, QString config)
     _videoManager = new DNVideoManager(this, this);
     _sensorManager = new SensorManager(this, this);
     _controlManager = new ControlManager(this, this);
+    _joystickControlManager = new JoystickControlManager(this, this);
     _aquaGraph = new AquaGraph(this, this);
     _marineDatabase = MarineDatabase::instance();
     _logHttpClient = new LogHttpClient(this, this);

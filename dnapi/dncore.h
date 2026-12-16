@@ -12,6 +12,7 @@
 #include "controlmanager.h"
 #include "aquagraph.h"
 #include "marinedatabase.h"
+#include "joystickcontrolmanager.h"
 #include "loghttpclient.h"
 #include "esp32/EspDeviceManager.h"
 
@@ -33,6 +34,7 @@ public:
     AquaGraph* aquaGraph(){ return _aquaGraph; }
     MarineDatabase* marineDatabase() {return _marineDatabase;}
     LogHttpClient* logHttpClient() { return _logHttpClient; }
+    JoystickControlManager* joystickControlManager() { return _joystickControlManager; }
     QString config() {return _config;}
 
 
@@ -48,6 +50,7 @@ private:
     MarineDatabase* _marineDatabase;
     LogHttpClient* _logHttpClient;
     EspDeviceManager* _espDeviceManager;
+    JoystickControlManager* _joystickControlManager;
 };
 
 #endif // DNCORE_H

@@ -77,6 +77,27 @@ Item {
 
                     }
                 }
+                Row{
+                    spacing: 20
+                    MenuButton{
+                        imgsrc: "qrc:/res/joystick.png"
+                        text: "Joystick"
+                        onClicked: {
+                            playSound.play()
+                            loader.source = "qrc:/qml/DeNovoViewer/ControlMenu/JoystickControl.qml"
+                        }
+
+                    }
+                    MenuButton{
+                        imgsrc: "qrc:/res/database.svg"
+                        text: "more"
+                        onClicked: {
+                            playSound.play()
+                            loader.source = "DatabaseControl.qml"
+                        }
+
+                    }
+                }
 
 
             }

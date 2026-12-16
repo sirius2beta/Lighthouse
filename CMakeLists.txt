@@ -66,6 +66,7 @@ qt_add_executable(${CMAKE_PROJECT_NAME}
     dnapplication.h
     ${QGC_RESOURCES}
     dnapi/marinedatabase.h dnapi/marinedatabase.cpp
+    dnapi/joystickcontrolmanager.h dnapi/joystickcontrolmanager.cpp
 )
 
 if(WIN32)

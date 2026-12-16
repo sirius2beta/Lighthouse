@@ -52,6 +52,8 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     aquagraph.h
     marinedatabase.cpp
     marinedatabase.h
+    joystickcontrolmanager.cpp
+    joystickcontrolmanager.h
 )
 
 target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE

@@ -1,3 +1,4 @@
 ﻿Module DenovoViewer.MavControl
 
 MavControl  1.0 MavControl.qml
+JoystickControl 1.0 JoystickControl.qml

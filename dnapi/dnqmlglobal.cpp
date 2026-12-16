@@ -14,5 +14,6 @@ DNQmlGlobal::DNQmlGlobal(QObject *parent, DNCore* core)
     _sensorManager = core->sensorManager();
     _controlManager = core->controlManager();
     _aquaGraph = core->aquaGraph();
+    _joystickControlManager = core->joystickControlManager();
 
 }

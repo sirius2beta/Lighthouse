@@ -41,6 +41,7 @@ public slots:
     void sendVehicleCommand(uint8_t boatID, uint16_t command,
                             float param1 = 0, float param2 = 0, float param3 = 0, float param4 = 0,
                             float param5 = 0, float param6 = 0, float param7 = 0);
+    void sendManualControl(uint8_t boatID, int throttle, int rudder);
     void sendMsgbyID(uint8_t boatID, uint8_t topic, QByteArray command = "");
     void onIPChanged(const int &ID, bool isPrimary);
 protected:

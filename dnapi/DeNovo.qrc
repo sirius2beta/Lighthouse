@@ -47,6 +47,8 @@
         <file alias="DeNovoViewer/Control/DNIconButton.qml">ui/DNIconButton.qml</file>
         <file alias="DeNovoViewer/ControlMenu/qmldir">ui/DeNovoViewer/ControlMenu/qmldir</file>
         <file alias="DeNovoViewer/ControlMenu/MavControl.qml">ui/MavControl.qml</file>
+        <file alias="DeNovoViewer/ControlMenu/JoystickControl.qml">ui/JoystickControl.qml</file>
+
     </qresource>
     <qresource prefix="/res">
         <file alias="boatManager.png">res/boatManager.png</file>
@@ -90,6 +92,7 @@
         <file alias="delete.svg">res/delete.svg</file>
         <file alias="edit_square.svg">res/edit_square.svg</file>
         <file alias="check.svg">res/check.svg</file>
+        <file alias="joystick.png">res/joystick.png</file>
         <file alias="warning1.mp3">res/warning1.mp3</file>
         <file alias="alarm.wav">res/alarm.wav</file>
         <file alias="alarm2.wav">res/alarm2.wav</file>

@@ -358,6 +358,46 @@ void NetworkManager::sendVehicleCommand(uint8_t boatID, uint16_t command,
     }
 }
 
+void NetworkManager::sendManualControl(uint8_t boatID, int throttle, int rudder)
+{
+    BoatItem *boat = _core->boatManager()->getBoatbyID(boatID);
+    if (!boat) {
+        qCWarning(NetworkManagerLog) << "Cannot send MANUAL_CONTROL: unknown boat" << boatID;
+        return;
+    }
+
+    SharedLinkInterfacePtr link;
+    if (boat->primaryConnected()) {
+        link = LinkManager::instance()->mavlinkPrimaryUDPLink();
+    } else if (boat->secondaryConnected()) {
+        link = LinkManager::instance()->mavlinkSecondaryUDPLink();
+    }
+
+    const QString ip = boat->currentIP();
+    if (!link || ip.isEmpty()) {
+        qCWarning(NetworkManagerLog) << "Cannot send MANUAL_CONTROL: no active route for boat"
+                                    << boatID << "ip" << ip;
+        return;
+    }
+
+    mavlink_message_t message{};
+    mavlink_msg_manual_control_pack_chan(
+        255, MAV_COMP_ID_MISSIONPLANNER, link->mavlinkChannel(), &message,
+        boatID, 0,
+        static_cast<int16_t>(qBound(-1000, rudder, 1000)),
+        static_cast<int16_t>(qBound(-1000, throttle, 1000)),
+        0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    sendMsg(QHostAddress(ip), link.get(), message);
+
+    // Mirror locally generated control packets to configured GCS clients too,
+    // so Mission Planner's MAVLink Inspector can observe the transmitted axes.
+    const SharedLinkInterfacePtr forwardLink = LinkManager::instance()->mavlinkForwardingLink();
+    if (forwardLink) {
+        sendMsg(QHostAddress::AnyIPv4, forwardLink.get(), message);
+    }
+}
+
 void NetworkManager::sendMsgbyID(uint8_t boatID, uint8_t topic, QByteArray command)
 {
     BoatItem* boat = _core->boatManager()->getBoatbyID(boatID);
